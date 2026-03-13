@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Slava CRM">
+    <meta name="theme-color" content="#0a0a0a">
+    <title>Elite CRM Slava Premium</title>
+    
+    <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;300;400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Montserrat', sans-serif; background-color: #0a0a0a; color: #e0e0e0; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        .custom-scroll::-webkit-scrollbar { width: 0; }
+        .sketch-border { border: 2px solid #e0e0e0; border-radius: 255px 15px 225px 15px/15px 225px 15px 255px; }
+        .hatch { background-image: repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(255,255,255,0.03) 5px, rgba(255,255,255,0.03) 6px); }
+        .hatch-dark { background-image: repeating-linear-gradient(-45deg, transparent, transparent 3px, #e0e0e0 3px, #e0e0e0 4px); }
+        .hatch-occupied { background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, #1a1a1a 4px, #1a1a1a 5px); }
+        input, textarea { outline: none; background: transparent; color: #e0e0e0; border: none; }
+        .btn-red { border: 2px solid #ef4444; color: #ef4444; border-radius: 255px 15px 225px 15px/15px 225px 15px 255px; }
+        .btn-green { color: #22c55e !important; }
+        .btn-black { background: #000; border: 2px solid #e0e0e0; color: #e0e0e0; border-radius: 255px 15px 225px 15px/15px 225px 15px 255px; }
+        
+        .service-1 { border-color: #60a5fa !important; color: #60a5fa !important; }
+        .service-2 { border-color: #f97316 !important; color: #f97316 !important; }
+        .service-3 { border-color: #ef4444 !important; color: #ef4444 !important; }
+        .service-4 { border-color: #a855f7 !important; color: #a855f7 !important; }
+        .service-5 { border-color: #22c55e !important; color: #22c55e !important; }
+
+        .safe-pb { padding-bottom: env(safe-area-inset-bottom); }
+        .chart-bar { transition: height 0.5s ease-out; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/javascript">
+        const manifest = {
+            "name": "Slava CRM Premium",
+            "short_name": "Slava CRM",
+            "start_url": ".",
+            "display": "standalone",
+            "background_color": "#0a0a0a",
+            "theme_color": "#0a0a0a",
+            "icons": [{
+                "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiPjxyZWN0IHg9IjMiIHk9IjQiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgcng9IjIiIHJ5PSIyIj48L3JlY3Q+PGxpbmUgeDE9IjE2IiB5MT0iMiIgeDI9IjE2IiB5Mj0iNiI+PC9saW5lPjxsaW5lIHgxPSI4IiB5MT0iMiIgeDI9IjgiIHkyPSI2Ij48L2xpbmU+PGxpbmUgeDE9IjMiIHkxPSIxMCIgeDI9IjIxIiB5Mj0iMTAiPjwvbGluZT48L3N2Zz4=",
+                "sizes": "192x192",
+                "type": "image/svg+xml"
+            }]
+        };
+        document.head.insertAdjacentHTML('beforeend', `<link rel="manifest" href="${URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type: 'application/json'}))}">`);
+
+        if ('serviceWorker' in navigator) {
+            const swCode = `self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));`;
+            navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' })));
+        }
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useCallback } = React;
+
+        const Icons = {
+            Calendar: ({size=24, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>,
+            Users: ({size=24, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>,
+            Stats: ({size=24, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline></svg>,
+            Edit: ({size=18, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>,
+            Trash: ({size=20, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>,
+            X: ({size=24, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>,
+            Check: ({size=20, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"></polyline></svg>,
+            Crown: ({size=16, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 19h14M5 19l-1-9 5 4 3-7 3 7 5-4-1 9" /></svg>,
+            Phone: ({size=18, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>,
+            Telegram: ({size=18, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>,
+            Plus: ({size=18, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+            Alert: ({size=32, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>,
+            Radiation: ({size=24, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="currentColor"><path d="M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/><path d="M15.46 10l4.33-2.5A8.95 8.95 0 0 0 12 3v5c1.37 0 2.6.69 3.46 2z"/><path d="M8.54 10C9.4 8.69 10.63 8 12 8V3a8.95 8.95 0 0 0-7.79 4.5l4.33 2.5z"/><path d="M12 16c-1.37 0-2.6-.69-3.46-2l-4.33 2.5A8.95 8.95 0 0 0 12 21c3.27 0 6.13-1.75 7.79-4.5l-4.33-2.5C14.6 15.31 13.37 16 12 16z"/></svg>,
+            Wand: ({size=24, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>,
+            Message: ({size=18, className=""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        };
+
+        const SERVICES = [
+            { id: '1', name: 'Спина', price: 20, block: 60, color: 'service-1' },
+            { id: '2', name: 'Антицел 40', price: 25, block: 60, color: 'service-2' },
+            { id: '3', name: 'Антицел 60', price: 30, block: 60, color: 'service-3' },
+            { id: '4', name: 'Общий', price: 30, block: 90, color: 'service-4' },
+            { id: '5', name: 'Relax', price: 35, block: 60, color: 'service-5' }
+        ];
+
+        const timeToMin = t => { if (!t) return 0; const [h, m] = t.split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+
+        const WeeklyChart = ({ apps }) => {
+            const chartData = useMemo(() => {
+                const data = [];
+                let maxVal = 0;
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    const dateStr = d.toISOString().split('T')[0];
+                    const label = d.toLocaleDateString('ru-RU', { weekday: 'short' });
+                    
+                    const dayTotal = apps.filter(a => a.date === dateStr && a.status === 'done')
+                                         .reduce((sum, a) => sum + (Number(a.price) || 0) + (Number(a.tips) || 0), 0);
+                    
+                    if (dayTotal > maxVal) maxVal = dayTotal;
+                    data.push({ label, val: dayTotal, dateStr });
+                }
+                return { data, maxVal };
+            }, [apps]);
+
+            return (
+                <div className="p-6 sketch-border bg-[#111] mt-6">
+                    <span className="text-[10px] opacity-20 block underline tracking-widest uppercase mb-6">Доход за 7 дней</span>
+                    <div className="flex justify-between items-end h-32 gap-2">
+                        {chartData.data.map((item, idx) => {
+                            const height = chartData.maxVal > 0 ? Math.max((item.val / chartData.maxVal) * 100, 5) : 5;
+                            const isToday = item.dateStr === new Date().toISOString().split('T')[0];
+                            return (
+                                <div key={idx} className="flex flex-col items-center flex-1 gap-2 group">
+                                    <div className="w-full relative flex justify-center items-end h-full">
+                                        <div className="absolute -top-6 text-[8px] opacity-0 group-hover:opacity-100 transition-opacity">{item.val}€</div>
+                                        <div className={`w-full rounded-t-sm chart-bar ${isToday ? 'bg-green-500' : 'bg-white/20'}`} style={{ height: `${height}%` }}></div>
+                                    </div>
+                                    <span className={`text-[8px] uppercase ${isToday ? 'text-green-500' : 'opacity-40'}`}>{item.label}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [view, setView] = useState('schedule');
+            const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+            const [showNumbers, setShowNumbers] = useState(false);
+            
+            const [clients, setClients] = useState(() => { try { return JSON.parse(localStorage.getItem('slava_clients_v4')) || []; } catch(e) { return []; } });
+            const [apps, setApps] = useState(() => { try { return JSON.parse(localStorage.getItem('slava_apps_v4')) || []; } catch(e) { return []; } });
+
+            const [activeClient, setActiveClient] = useState(null);
+            const [booking, setBooking] = useState(null);
+            const [autoBooking, setAutoBooking] = useState(null);
+            const [editingApp, setEditingApp] = useState(null);
+            const [tipModal, setTipModal] = useState(null);
+            
+            const [clientFilter, setClientFilter] = useState('all');
+            const [search, setSearch] = useState('');
+            
+            const [confirmDialog, setConfirmDialog] = useState(null);
+            const [alertDialog, setAlertDialog] = useState(null);
+
+            useEffect(() => {
+                localStorage.setItem('slava_clients_v4', JSON.stringify(clients));
+                localStorage.setItem('slava_apps_v4', JSON.stringify(apps));
+            }, [clients, apps]);
+
+            const appIndex = useMemo(() => {
+                const index = new Map();
+                apps.forEach(a => { if (a.date && a.time) index.set(`${a.date}_${a.time}`, a); });
+                return index;
+            }, [apps]);
+
+            const stats = useMemo(() => {
+                const curM = date.slice(0, 7);
+                let inc = 0, count = 0, today = 0;
+                apps.forEach(a => {
+                    if (a.status === 'done') {
+                        const p = Number(a.price) || 0;
+                        const t = Number(a.tips) || 0;
+                        if (a.date === date) today += p + t;
+                        if (a.date && a.date.startsWith(curM)) { inc += p + t; count++; }
+                    }
+                });
+                return { income: inc, count, today, avg: count > 0 ? Math.round(inc / count) : 0 };
+            }, [apps, date]);
+
+            const serviceStats = useMemo(() => {
+                const sMap = {};
+                const curM = date.slice(0, 7);
+                apps.forEach(a => {
+                    if (a.status === 'done' && a.date && a.date.startsWith(curM)) {
+                        sMap[a.service] = (sMap[a.service] || 0) + Number(a.price) + Number(a.tips);
+                    }
+                });
+                return Object.entries(sMap).sort((a,b) => b[1] - a[1]);
+            }, [apps, date]);
+
+            const checkOverlap = useCallback((d, t, b, skipId) => {
+                const start = timeToMin(t); const end = start + b;
+                return apps.some(a => {
+                    if (a.id === skipId || a.date !== d) return false;
+                    const aStart = timeToMin(a.time);
+                    const aEnd = aStart + (Number(a.block) || 30);
+                    return start < aEnd && end > aStart;
+                });
+            }, [apps]);
+
+            const findNextSlot = (d, srvBlock) => {
+                for (let h = 9; h <= 21; h++) {
+                    for (let m of ['00', '30']) {
+                        const t = `${h.toString().padStart(2,'0')}:${m}`;
+                        if (!checkOverlap(d, t, srvBlock)) return t;
+                    }
+                }
+                return null;
+            };
+
+            const handleClientUpdate = (id, updates) => {
+                setClients(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
+                if (activeClient && activeClient.id === id) { setActiveClient(prev => ({ ...prev, ...updates })); }
+            };
+
+            const formatVal = (v) => showNumbers ? `${v}€` : "****";
+
+            const filteredClients = useMemo(() => {
+                let q = search.toLowerCase().trim();
+                if (!q) return clients.filter(c => clientFilter === 'all' || (clientFilter === 'vip' && c.isVip) || (clientFilter === 'toxic' && c.isRadioactive));
+
+                if (q === 'давно') {
+                    const limit = new Date(); limit.setDate(limit.getDate() - 30);
+                    return clients.filter(c => {
+                        const cApps = apps.filter(a => a.clientId === c.id && a.status === 'done');
+                        if (!cApps.length) return false;
+                        const last = new Date(cApps.sort((a,b) => b.date.localeCompare(a.date))[0].date);
+                        return last < limit;
+                    });
+                }
+                if (q === 'vip') return clients.filter(c => c.isVip);
+                if (q === 'токсик') return clients.filter(c => c.isRadioactive);
+
+                return clients.filter(c => c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q)));
+            }, [clients, apps, search, clientFilter]);
+
+            const sendReminder = (client, appDate, appTime, platform) => {
+                if (!client) return;
+                const msg = encodeURIComponent(`Привет, ${client.name}! Жду на сеанс массажа ${appDate.split('-').reverse().join('.')} в ${appTime}.`);
+                if (platform === 'wa') {
+                    if(!client.phone) return setAlertDialog('У клиента не указан телефон');
+                    window.open(`https://wa.me/${client.phone.replace(/\D/g,'')}?text=${msg}`);
+                }
+                if (platform === 'tg') {
+                    if(!client.tg) return setAlertDialog('У клиента не указан Telegram');
+                    window.open(`https://t.me/${client.tg.replace('@','')}`);
+                }
+            };
+
+            return (
+                <div className="max-w-md mx-auto min-h-screen flex flex-col p-6 safe-pb relative">
+                    <header className="flex flex-col items-center mb-6 pt-6">
+                        <input type="date" value={date} onChange={e => setDate(e.target.value)} className="text-2xl font-light tracking-[0.2em] border-b border-white/10 mb-4 text-center" />
+                        <div className="flex justify-between w-full px-2 text-[10px] tracking-widest uppercase opacity-40">
+                            <div className="flex gap-4">
+                                <span className="btn-green">День: {formatVal(stats.today)}</span>
+                                <span>Месяц: {formatVal(stats.income)}</span>
+                            </div>
+                            <button onClick={() => setShowNumbers(!showNumbers)} className="pt-1 active:scale-125 transition-all"><Icons.Stats size={20}/></button>
+                        </div>
+                    </header>
+
+                    <main className="flex-1 overflow-y-auto custom-scroll pb-32">
+                        {view === 'schedule' && (
+                            <div className="space-y-3">
+                                {Array.from({length: 26}, (_, i) => {
+                                    const h = Math.floor(i/2) + 9; const m = i % 2 === 0 ? '00' : '30';
+                                    const slot = `${h.toString().padStart(2, '0')}:${m}`;
+                                    const app = appIndex.get(`${date}_${slot}`);
+                                    const isBlocked = !app && apps.some(a => a.date === date && timeToMin(slot) > timeToMin(a.time) && timeToMin(slot) < timeToMin(a.time) + (Number(a.block) || 30));
+                                    const sColor = app ? SERVICES.find(s => s.name === app.service)?.color : '';
+
+                                    return (
+                                        <div key={slot} className={`p-4 flex items-center gap-5 border-2 ${app ? (app.status === 'done' ? 'opacity-20 border-white/5' : `bg-[#111] ${sColor}`) : isBlocked ? 'hatch-occupied border-transparent opacity-10' : 'border-dashed border-white/5 opacity-30 cursor-pointer'}`}
+                                        style={{ borderRadius: app && app.status !== 'done' ? "5px 40px 10px 60px/40px 10px 60px 5px" : "4px" }}
+                                        onClick={() => { if(app) setEditingApp(app); else if(!isBlocked) setBooking({ slot, step: 'service' }); }}>
+                                            <div className="text-[10px] w-8 font-light">{slot}</div>
+                                            <div className="flex-1 min-w-0">
+                                                {app ? (
+                                                    <div className="flex justify-between items-center">
+                                                        <div className="truncate pr-2">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="text-sm truncate">{app.clientName}</span>
+                                                                {clients.find(c => c.id === app.clientId)?.isRadioactive && <Icons.Radiation size={14} className="text-yellow-500" />}
+                                                                {clients.find(c => c.id === app.clientId)?.isVip && <Icons.Crown size={14} />}
+                                                            </div>
+                                                            <span className="text-[9px] uppercase opacity-40 italic">{app.service}</span>
+                                                        </div>
+                                                        <div className="flex gap-2">
+                                                            {app.status === 'planned' && <div className="p-2 opacity-30 pointer-events-none"><Icons.Edit /></div>}
+                                                            {app.status === 'done' ? <div className={`w-10 h-10 border-2 flex items-center justify-center hatch-dark`}><Icons.Check /></div> : 
+                                                            <button onClick={e => { e.stopPropagation(); setTipModal(app); }} className="w-10 h-10 border-2 border-white/20 flex items-center justify-center"><Icons.Check /></button>}
+                                                        </div>
+                                                    </div>
+                                                ) : <div className="text-[9px] uppercase opacity-10 tracking-widest">{isBlocked ? '---' : 'Свободно'}</div>}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {view === 'clients' && (
+                            <div className="space-y-8 uppercase font-light">
+                                <form onSubmit={e => { 
+                                    e.preventDefault(); 
+                                    const elements = e.target.elements;
+                                    const newClientName = elements.name.value.trim();
+                                    if (newClientName) {
+                                        setClients(prev => [{ id: Date.now().toString(), name: newClientName, phone: elements.phone.value.trim(), tg: elements.tg.value.trim(), notes: '', isVip: false, isRadioactive: false }, ...prev]);
+                                        e.target.reset();
+                                    }
+                                }} className="p-10 sketch-border bg-[#111] flex flex-col gap-5 shadow-inner">
+                                    <input name="name" required placeholder="Имя Фамилия" className="w-full pb-3 border-b border-white/10 text-xs" />
+                                    <div className="flex gap-4">
+                                        <input name="phone" placeholder="Телефон" className="w-full pb-3 border-b border-white/10 text-xs" />
+                                        <input name="tg" placeholder="@Telegram" className="w-full pb-3 border-b border-white/10 text-xs" />
+                                    </div>
+                                    <button type="submit" className="btn-red py-4 text-[10px] tracking-widest mt-2">Создать</button>
+                                </form>
+                                <div className="flex flex-col gap-4">
+                                    <div className="hatch p-4 border border-white/5 rounded-full flex items-center gap-4">
+                                        <Icons.Wand size={16} className="opacity-20"/><input placeholder="Имя, 'давно', 'vip'..." value={search} onChange={e => setSearch(e.target.value)} className="w-full text-xs" />
+                                    </div>
+                                </div>
+                                <div className="space-y-1">
+                                    {filteredClients.map(c => (
+                                        <div key={c.id} onClick={() => setActiveClient(c)} className="p-6 border-b border-white/5 flex justify-between items-center active:bg-white/5 transition-all">
+                                            <div className="flex flex-col">
+                                                <span className="text-sm">{c.name}</span>
+                                                <span className="text-[9px] opacity-30 mt-1">{c.phone || 'нет номера'}</span>
+                                            </div>
+                                            <div className="flex gap-4 items-center">
+                                                {c.isRadioactive && <Icons.Radiation size={16} className="text-yellow-500" />}
+                                                {c.isVip && <Icons.Crown size={16} />}
+                                                <Icons.Edit className="opacity-10" />
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {filteredClients.length === 0 && <div className="text-center p-10 opacity-20 text-[10px]">КЛИЕНТОВ НЕ НАЙДЕНО</div>}
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'stats' && (
+                            <div className="space-y-10 uppercase font-light">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-10 sketch-border bg-[#111] text-center flex flex-col items-center">
+                                        <div className="text-[9px] opacity-30 mb-2 tracking-widest uppercase">За месяц</div>
+                                        <div className="text-2xl font-light btn-green">{formatVal(stats.income)}</div>
+                                    </div>
+                                    <div className="p-10 sketch-border bg-[#111] text-center flex flex-col items-center">
+                                        <div className="text-[9px] opacity-30 mb-2 tracking-widest uppercase">Средний чек</div>
+                                        <div className="text-2xl font-light">{formatVal(stats.avg)}</div>
+                                    </div>
+                                </div>
+                                
+                                <WeeklyChart apps={apps} />
+
+                                {serviceStats.length > 0 && (
+                                    <div className="p-8 sketch-border bg-[#111] space-y-4 mt-6">
+                                        <span className="text-[10px] opacity-20 block underline tracking-widest uppercase mb-4">Топ услуг месяца</span>
+                                        {serviceStats.map(([sName, sVal], idx) => (
+                                            <div key={idx} className="flex justify-between items-center border-b border-white/5 pb-2">
+                                                <span className="text-xs">{sName}</span>
+                                                <span className="text-sm btn-green">{formatVal(sVal)}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <div className="p-8 sketch-border bg-[#111] space-y-6 mt-6">
+                                    <span className="text-[10px] opacity-20 block underline tracking-widest uppercase">База данных</span>
+                                    <div className="flex flex-col gap-4">
+                                        <button onClick={() => { const b = new Blob([JSON.stringify({clients, apps})], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download='slava_backup.json'; a.click(); }} className="text-[10px] text-left opacity-60 border-b border-white/10 pb-2 uppercase p-2 active:bg-white/10">Скачать бэкап</button>
+                                        <label className="text-[10px] opacity-60 cursor-pointer uppercase p-2 border-b border-white/10 active:bg-white/10">Загрузить из файла <input type="file" className="hidden" onChange={async e => {
+                                            const f = e.target.files[0]; if(!f) return;
+                                            try {
+                                                const d = JSON.parse(await f.text());
+                                                if(d.clients || d.apps) { setConfirmDialog({ title: 'Заменить базу?', message: 'Текущие данные будут удалены.', action: () => { setClients(d.clients || []); setApps(d.apps || []); setConfirmDialog(null); setAlertDialog('Восстановлено!'); } }); }
+                                            } catch(err) { setAlertDialog('Ошибка файла'); }
+                                        }} /></label>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    <nav className="fixed bottom-8 left-8 right-8 bg-[#0a0a0a] border border-white/10 p-6 flex justify-around items-center z-40 shadow-2xl rounded-sm">
+                        <button onClick={() => setView('schedule')} className={view === 'schedule' ? 'text-white scale-110' : 'text-zinc-700'}><Icons.Calendar size={28}/></button>
+                        <button onClick={() => setView('clients')} className={view === 'clients' ? 'text-white scale-110' : 'text-zinc-700'}><Icons.Users size={28}/></button>
+                        <button onClick={() => setView('stats')} className={view === 'stats' ? 'text-white scale-110' : 'text-zinc-700'}><Icons.Stats size={28}/></button>
+                    </nav>
+
+                    {view === 'schedule' && (
+                        <button onClick={() => setAutoBooking({step: 'service'})} className="fixed bottom-32 right-8 w-14 h-14 bg-white text-black rounded-full shadow-2xl flex items-center justify-center z-30 active:scale-90 transition-transform">
+                            <Icons.Wand size={24} />
+                        </button>
+                    )}
+
+                    {autoBooking && (
+                        <div className="fixed inset-0 bg-black/98 z-[100] p-10 uppercase overflow-y-auto font-light animate-in slide-in-from-bottom duration-300">
+                            <div className="flex justify-between mb-10 items-center"><span className="text-[10px] opacity-40">Автопоиск свободного окна</span><button onClick={() => setAutoBooking(null)}><Icons.X/></button></div>
+                            
+                            {autoBooking.step === 'service' && (
+                                <div className="grid gap-3 mb-10">
+                                    <span className="text-[10px] opacity-20 block mb-4 text-center">Какую услугу ищем?</span>
+                                    {SERVICES.map(s => (
+                                        <button key={s.id} onClick={() => {
+                                            const freeSlot = findNextSlot(date, s.block);
+                                            if (!freeSlot) return setAlertDialog('На этот день нет свободного окна достаточной длины!');
+                                            setAutoBooking({ service: s, slot: freeSlot, step: 'client' });
+                                        }} className={`p-6 border-2 ${s.color} rounded-lg flex justify-between items-center active:hatch`}>
+                                            <span className="text-xs">{s.name} ({s.block}м)</span><span className="text-sm">{s.price}€</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {autoBooking.step === 'client' && (
+                                <div className="space-y-4">
+                                    <div className="p-6 border-2 border-green-500 rounded-lg text-center mb-6">
+                                        <span className="text-[10px] opacity-50 block mb-2">Найдено окно на:</span>
+                                        <span className="text-2xl text-green-500">{autoBooking.slot}</span>
+                                    </div>
+                                    <input placeholder="Найти по имени..." value={search} onChange={e => setSearch(e.target.value)} className="w-full p-4 sketch-border text-center text-xs" />
+                                    <div className="space-y-2 max-h-60 overflow-y-auto custom-scroll pr-2">
+                                        {filteredClients.map(c => (
+                                            <button key={c.id} onClick={() => { 
+                                                setApps(prev => [...prev, {id: Date.now().toString(), clientId: c.id, clientName: c.name, service: autoBooking.service.name, price: Number(autoBooking.service.price), block: Number(autoBooking.service.block), time: autoBooking.slot, date, status: 'planned', tips: 0}]); 
+                                                setAutoBooking(null); 
+                                                setSearch('');
+                                            }} className="w-full p-6 border-b border-white/5 flex justify-between items-center active:bg-white/5">
+                                                <span>{c.name}</span><Icons.Plus/>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {(booking || editingApp) && (
+                        <div className="fixed inset-0 bg-black/98 z-[100] p-10 uppercase overflow-y-auto font-light animate-in slide-in-from-bottom duration-300">
+                            <div className="flex justify-between mb-10 items-center"><span className="text-[10px] opacity-40">{editingApp ? 'Детали записи' : `Ручной выбор: ${booking?.slot}`}</span><button onClick={() => {setBooking(null); setEditingApp(null); setSearch('');}}><Icons.X/></button></div>
+                            
+                            {booking?.step === 'service' && (
+                                <div className="grid gap-3 mb-10">
+                                    {SERVICES.map(s => (
+                                        <button key={s.id} onClick={() => setBooking({...booking, service: s, step: 'client'}) } className={`p-6 border-2 ${s.color} rounded-lg flex justify-between items-center active:hatch`}>
+                                            <span className="text-xs">{s.name} ({s.block}м)</span><span className="text-sm">{s.price}€</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {booking?.step === 'client' && (
+                                <div className="space-y-4">
+                                    <input placeholder="Найти по имени..." value={search} onChange={e => setSearch(e.target.value)} className="w-full p-4 sketch-border text-center text-xs" />
+                                    <div className="space-y-2 max-h-60 overflow-y-auto custom-scroll pr-2">
+                                        {filteredClients.map(c => (
+                                            <button key={c.id} onClick={() => { 
+                                                if(checkOverlap(date, booking.slot, booking.service.block)) return setAlertDialog('Это время уже занято!'); 
+                                                setApps(prev => [...prev, {id: Date.now().toString(), clientId: c.id, clientName: c.name, service: booking.service.name, price: Number(booking.service.price), block: Number(booking.service.block), time: booking.slot, date, status: 'planned', tips: 0}]); 
+                                                setBooking(null); setSearch('');
+                                            }} className="w-full p-6 border-b border-white/5 flex justify-between items-center active:bg-white/5">
+                                                <span>{c.name}</span><Icons.Plus/>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {editingApp && <div className="mt-6 space-y-6">
+                                <div className="text-center mb-6">
+                                    <span className="text-2xl block mb-2">{editingApp.clientName}</span>
+                                    <span className="text-sm opacity-50 block">{editingApp.service}</span>
+                                    <span className="text-xs opacity-30 mt-2 block">{editingApp.date} / {editingApp.time}</span>
+                                </div>
+
+                                {editingApp.status === 'planned' && (
+                                    <div className="flex gap-4 p-4 sketch-border bg-[#111]">
+                                        <button onClick={() => sendReminder(clients.find(c=>c.id === editingApp.clientId), editingApp.date, editingApp.time, 'wa')} className="flex-1 p-4 border border-[#25D366]/50 text-[#25D366] flex flex-col items-center gap-2 rounded-xl active:bg-[#25D366]/20">
+                                            <Icons.Message size={20} /> <span className="text-[8px]">WhatsApp</span>
+                                        </button>
+                                        <button onClick={() => sendReminder(clients.find(c=>c.id === editingApp.clientId), editingApp.date, editingApp.time, 'tg')} className="flex-1 p-4 border border-[#229ED9]/50 text-[#229ED9] flex flex-col items-center gap-2 rounded-xl active:bg-[#229ED9]/20">
+                                            <Icons.Message size={20} /> <span className="text-[8px]">Telegram</span>
+                                        </button>
+                                    </div>
+                                )}
+
+                                <div className="flex justify-between items-center p-4 sketch-border hatch mt-6">
+                                    <span className="text-[10px] opacity-30">Своя цена:</span>
+                                    <input type="number" className="text-right text-xl w-20" value={editingApp.price} onChange={e => setEditingApp({...editingApp, price: Number(e.target.value)})} />
+                                </div>
+                                <button onClick={() => { setApps(prev => prev.map(a => a.id === editingApp.id ? editingApp : a)); setEditingApp(null); }} className="w-full btn-black py-5 text-[10px] tracking-widest uppercase">Сохранить правки</button>
+                                <button onClick={() => { setConfirmDialog({title: 'Удалить?', message: 'Отменить сеанс?', action: () => { setApps(prev=>prev.filter(a=>a.id!==editingApp.id)); setEditingApp(null); setConfirmDialog(null); }})}} className="w-full btn-red py-4 text-[10px] tracking-widest uppercase">Отменить сеанс</button>
+                            </div>}
+                        </div>
+                    )}
+
+                    {tipModal && (
+                        <div className="fixed inset-0 bg-black/98 z-[200] flex items-center justify-center p-8 uppercase font-light">
+                            <form onSubmit={e => { 
+                                e.preventDefault(); 
+                                const tipsValue = Number(e.target.elements.tips.value) || 0;
+                                setApps(prev => prev.map(a => a.id === tipModal.id ? {...a, status: 'done', tips: tipsValue} : a)); 
+                                setTipModal(null); 
+                            }} className="bg-[#0a0a0a] border-2 border-white/10 p-12 w-full flex flex-col gap-8 shadow-2xl">
+                                <span className="text-center text-[10px] opacity-20 tracking-widest uppercase">Чаевые (€)</span>
+                                <input name="tips" type="number" defaultValue="0" autoFocus className="text-7xl text-center hatch p-6 font-light" />
+                                <button type="submit" className="btn-black py-6 text-[10px] tracking-widest uppercase active:translate-y-1 transition-all">Завершить</button>
+                            </form>
+                        </div>
+                    )}
+
+                    {activeClient && (
+                        <div className="fixed inset-0 bg-[#0a0a0a] z-[300] p-10 uppercase overflow-y-auto font-light animate-in slide-in-from-bottom duration-300">
+                            <div className="flex justify-between mb-10 items-center">
+                                <button onClick={() => setActiveClient(null)} className="p-2 opacity-50"><Icons.X/></button>
+                                <button onClick={() => setConfirmDialog({title: 'Стереть?', message: 'Клиент и его история удалятся', action: () => { setApps(prev=>prev.filter(a=>a.clientId!==activeClient.id)); setClients(prev=>prev.filter(c=>c.id!==activeClient.id)); setActiveClient(null); setConfirmDialog(null); }})} className="text-red-500 opacity-40 hover:opacity-100 transition-opacity p-2"><Icons.Trash size={24}/></button>
+                            </div>
+                            
+                            <div className="flex flex-col items-center gap-8">
+                                <div className="w-full flex flex-col gap-6">
+                                    <input className="text-3xl border-b border-white/10 pb-2 w-full text-center font-light uppercase" 
+                                           value={activeClient.name} 
+                                           onChange={e => handleClientUpdate(activeClient.id, { name: e.target.value })} />
+                                    
+                                    <div className="flex flex-col gap-4 p-6 sketch-border hatch shadow-inner">
+                                        <div className="flex items-center gap-4">
+                                            <Icons.Phone className="opacity-20"/>
+                                            <input className="text-sm w-full font-light" 
+                                                   value={activeClient.phone || ''} 
+                                                   placeholder="Номер телефона"
+                                                   onChange={e => handleClientUpdate(activeClient.id, { phone: e.target.value })} />
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <Icons.Telegram className="opacity-20"/>
+                                            <input className="text-sm w-full font-light" 
+                                                   value={activeClient.tg || ''} 
+                                                   placeholder="@ник в телеграме"
+                                                   onChange={e => handleClientUpdate(activeClient.id, { tg: e.target.value })} />
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-center gap-4">
+                                        <button onClick={() => handleClientUpdate(activeClient.id, { isVip: !activeClient.isVip })} 
+                                                className={`p-4 border-2 ${activeClient.isVip ? 'bg-white text-black border-white' : 'border-white/10 text-white/30'} rounded-full transition-all shadow-lg`}>
+                                            <Icons.Crown size={28}/>
+                                        </button>
+                                        <button onClick={() => handleClientUpdate(activeClient.id, { isRadioactive: !activeClient.isRadioactive })} 
+                                                className={`p-4 border-2 ${activeClient.isRadioactive ? 'bg-yellow-500 text-black border-yellow-500' : 'border-white/10 text-white/30'} rounded-full transition-all shadow-lg`}>
+                                            <Icons.Radiation size={28}/>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="w-full space-y-4">
+                                    <span className="text-[10px] opacity-20 underline tracking-widest uppercase block">Последние сеансы:</span>
+                                    <div className="space-y-2 max-h-40 overflow-y-auto custom-scroll border-l border-white/5 pl-4">
+                                        {apps.filter(a => a.clientId === activeClient.id && a.status === 'done').sort((a,b) => b.date.localeCompare(a.date)).slice(0, 5).map(a => (
+                                            <div key={a.id} className="text-[9px] flex justify-between opacity-50">
+                                                <span>{a.date.split('-').reverse().join('.')}</span>
+                                                <span className="italic">{a.service}</span>
+                                                <span className="btn-green">+{ (Number(a.price)||0) + (Number(a.tips)||0) }€</span>
+                                            </div>
+                                        ))}
+                                        {apps.filter(a => a.clientId === activeClient.id && a.status === 'done').length === 0 && <span className="text-[9px] opacity-10">История пуста</span>}
+                                    </div>
+                                    
+                                    <span className="text-[10px] opacity-20 underline tracking-widest uppercase block pt-4">Важные заметки:</span>
+                                    <textarea className="w-full p-6 border border-white/5 min-h-[180px] hatch text-xs leading-relaxed" 
+                                              value={activeClient.notes} 
+                                              onChange={e => handleClientUpdate(activeClient.id, { notes: e.target.value })} 
+                                              placeholder="Тут можно записать особенности массажа или почему он токсик..." />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {confirmDialog && (
+                        <div className="fixed inset-0 bg-black/95 z-[500] flex items-center justify-center p-8 uppercase font-light">
+                            <div className="bg-[#111] border-2 border-white/10 p-8 w-full max-w-sm flex flex-col gap-8 shadow-2xl rounded-2xl">
+                                <div className="flex flex-col items-center gap-4 text-center">
+                                    <Icons.Alert />
+                                    <span className="text-lg">{confirmDialog.title}</span>
+                                    <span className="text-[10px] opacity-50 leading-relaxed normal-case">{confirmDialog.message}</span>
+                                </div>
+                                <div className="flex gap-4">
+                                    <button onClick={() => setConfirmDialog(null)} className="flex-1 p-4 border border-white/20 text-[10px] tracking-widest rounded-xl active:bg-white/10">ОТМЕНА</button>
+                                    <button onClick={confirmDialog.action} className="flex-1 p-4 bg-red-500/20 text-red-500 border border-red-500/50 text-[10px] tracking-widest rounded-xl active:bg-red-500/40">ДА</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {alertDialog && (
+                        <div className="fixed inset-0 bg-black/95 z-[500] flex items-center justify-center p-8 uppercase font-light">
+                            <div className="bg-[#111] border-2 border-white/10 p-8 w-full max-w-sm flex flex-col gap-8 shadow-2xl rounded-2xl items-center text-center">
+                                <Icons.Alert />
+                                <span className="text-sm leading-relaxed">{alertDialog}</span>
+                                <button onClick={() => setAlertDialog(null)} className="w-full p-4 btn-black text-[10px] tracking-widest rounded-xl">ПОНЯТНО</button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
+
